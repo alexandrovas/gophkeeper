@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package gophkeeper.v1;
+
+option go_package = "github.com/alexandrovas/gophkeeper/internal/proto;pb";
+
+// EntryType позволяет показать тип записи без расшифровки содержимого.
+enum EntryType {
+  ENTRY_TYPE_UNSPECIFIED = 0;
+  ENTRY_TYPE_LOGIN = 1;
+  ENTRY_TYPE_TEXT = 2;
+  ENTRY_TYPE_BINARY = 3;
+  ENTRY_TYPE_CARD = 4;
+}
+
+// Header содержит название и тип записи до шифрования на клиенте.
+message Header {
+  string title = 1;
+  EntryType type = 2;
+}
+
+// Content содержит данные до шифрования и общее для всех типов поле метаданных.
+message Content {
+  string metadata = 1;
+  oneof data {
+    Credentials login = 2;
+    string text = 3;
+    BinaryFile binary = 4;
+    Card card = 5;
+  }
+}
+
+// Credentials хранит логин и пароль для стороннего сервиса.
+message Credentials {
+  string login = 1;
+  string password = 2;
+}
+
+// BinaryFile хранит имя файла без пути и исходные байты файла.
+message BinaryFile {
+  string name = 1;
+  bytes data = 2;
+}
+
+// Card хранит номер карты в виде строки и год окончания срока действия в четырёхзначном формате.
+message Card {
+  string number = 1;
+  string holder = 2;
+  uint32 expiry_month = 3;
+  uint32 expiry_year = 4;
+}

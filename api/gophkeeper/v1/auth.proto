@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package gophkeeper.v1;
+
+option go_package = "github.com/alexandrovas/gophkeeper/internal/proto;pb";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// AuthService управляет независимыми сессиями устройств.
+service AuthService {
+  // Register создаёт учётную запись и первую сессию.
+  rpc Register(RegisterRequest) returns (Session);
+  // Login проверяет пароль учётной записи и создаёт сессию.
+  rpc Login(LoginRequest) returns (Session);
+  // Logout отзывает сессию по токену из метаданных authorization.
+  rpc Logout(google.protobuf.Empty) returns (google.protobuf.Empty);
+}
+
+// VaultKey содержит зашифрованный ключ и параметры Argon2id для его расшифровки.
+message VaultKey {
+  bytes wrapped_key = 1;
+  bytes salt = 2;
+  uint32 memory_kib = 3;
+  uint32 iterations = 4;
+  uint32 parallelism = 5;
+}
+
+// RegisterRequest передаёт пароль учётной записи и зашифрованный клиентом ключ.
+message RegisterRequest {
+  string login = 1;
+  string password = 2;
+  VaultKey vault_key = 3;
+}
+
+// LoginRequest содержит данные для входа без мастер-пароля.
+message LoginRequest {
+  string login = 1;
+  string password = 2;
+}
+
+// Session содержит токен в формате base64url без дополнения, срок действия и зашифрованный ключ.
+message Session {
+  string token = 1;
+  google.protobuf.Timestamp expires_at = 2;
+  VaultKey vault_key = 3;
+}
