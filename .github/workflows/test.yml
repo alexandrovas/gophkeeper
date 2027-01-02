@@ -1,0 +1,43 @@
+name: Tests
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          # - macos-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Unit tests
+        if: runner.os != 'Linux'
+        run: go test ./...
+      - name: Unit tests with coverage
+        if: runner.os == 'Linux'
+        run: go test -race -coverpkg=./... -coverprofile=coverage.out ./...
+      - name: Check coverage
+        if: runner.os == 'Linux'
+        env:
+          MIN_COVERAGE: 70
+        run: |
+          python3 scripts/check_coverage.py coverage.out "$MIN_COVERAGE" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - name: Client
+        run: go run ./cmd/client version
+      - name: Windows Credential Manager
+        if: runner.os == 'Windows'
+        run: go test -count=1 -tags=integration -run '^TestSystemKeyring$' ./internal/client/keyring
+      - name: PostgreSQL and CLI
+        if: runner.os == 'Linux'
+        run: make integration

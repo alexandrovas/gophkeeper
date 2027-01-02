@@ -1,0 +1,4 @@
+address: 127.0.0.1:8080
+# Строку подключения с паролем передайте через DATABASE_URL.
+session_ttl: 24h
+log_level: info
