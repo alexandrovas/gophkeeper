@@ -21,6 +21,15 @@ import (
 	pb "github.com/alexandrovas/gophkeeper/internal/proto"
 )
 
+type logRecord struct {
+	Level    string   `json:"level"`
+	Method   string   `json:"method"`
+	Code     string   `json:"code"`
+	Duration *float64 `json:"duration_ms"`
+	User     *string  `json:"user"`
+	Session  *string  `json:"session"`
+}
+
 func TestLogAuthenticatedSession(t *testing.T) {
 	var out bytes.Buffer
 	logRequest := LogRequests(slog.New(slog.NewJSONHandler(&out, &slog.HandlerOptions{Level: slog.LevelDebug})))
@@ -40,21 +49,25 @@ func TestLogAuthenticatedSession(t *testing.T) {
 				return nil, status.Error(codes.Internal, "operation failed")
 			})
 		})
-		var record map[string]any
-		if decodeErr := json.Unmarshal(out.Bytes(), &record); decodeErr != nil {
-			t.Fatal(decodeErr)
-		}
-		user, hasUser := record["user"]
-		session, hasSession := record["session"]
 		if token == "expired" {
-			if status.Code(err) != codes.Unauthenticated || hasUser || hasSession {
-				t.Fatalf("unexpected identity on rejected request: %v", record)
+			// RawMessage отличает отсутствующее поле от явного null.
+			var fields map[string]json.RawMessage
+			if decodeErr := json.Unmarshal(out.Bytes(), &fields); decodeErr != nil {
+				t.Fatal(decodeErr)
+			}
+			if status.Code(err) != codes.Unauthenticated || fields["user"] != nil || fields["session"] != nil {
+				t.Fatalf("unexpected identity on rejected request: %s", &out)
 			}
 			continue
 		}
+		var record logRecord
+		if decodeErr := json.Unmarshal(out.Bytes(), &record); decodeErr != nil {
+			t.Fatal(decodeErr)
+		}
 		hash := sha256.Sum256([]byte(token))
-		if status.Code(err) != codes.Internal || user != "alice" || session != hex.EncodeToString(hash[:16]) {
-			t.Fatalf("incorrect identity on handler error: %v", record)
+		if status.Code(err) != codes.Internal || record.User == nil || *record.User != "alice" ||
+			record.Session == nil || *record.Session != hex.EncodeToString(hash[:16]) {
+			t.Fatalf("incorrect identity on handler error: %s", &out)
 		}
 		if strings.Contains(out.String(), token) || strings.Contains(out.String(), hex.EncodeToString(hash[:])) {
 			t.Fatal("token or full hash in request log")
@@ -92,10 +105,7 @@ func TestLogRequests(t *testing.T) {
 			if strings.Contains(out.String(), "private-") {
 				t.Fatal("private data in request log")
 			}
-			var record struct {
-				Level, Method, Code string
-				Duration            *float64 `json:"duration_ms"`
-			}
+			var record logRecord
 			if err := json.Unmarshal(out.Bytes(), &record); err != nil {
 				t.Fatal(err)
 			}

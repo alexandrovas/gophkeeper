@@ -43,7 +43,7 @@ func register(ctx context.Context, c command, args []string) error {
 	if err := c.api.Register(ctx, args[0], password, master); err != nil {
 		return err
 	}
-	return c.print("Account created. Signed in.\n")
+	return c.println("Account created. Signed in.")
 }
 
 func login(ctx context.Context, c command, args []string) error {
@@ -55,12 +55,12 @@ func login(ctx context.Context, c command, args []string) error {
 	if err := c.api.Login(ctx, args[0], password); err != nil {
 		return err
 	}
-	return c.print("Signed in.\n")
+	return c.println("Signed in.")
 }
 
 func logout(ctx context.Context, c command, _ []string) error {
 	if err := c.api.Logout(ctx); err != nil {
 		return err
 	}
-	return c.print("Signed out.\n")
+	return c.println("Signed out.")
 }

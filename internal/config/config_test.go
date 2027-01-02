@@ -25,29 +25,32 @@ func TestIgnoreImplicitConfig(t *testing.T) {
 	if err := os.WriteFile("config.yaml", []byte("invalid: ["), 0600); err != nil {
 		t.Fatal(err)
 	}
-	for name, register := range map[string]func(*pflag.FlagSet){"server": ServerFlags, "client": ClientFlags} {
-		t.Run(name, func(t *testing.T) {
-			flags := pflag.NewFlagSet(name, pflag.ContinueOnError)
-			register(flags)
-			var cfg struct{}
-			if err := loadInto(flags, &cfg); err != nil {
-				t.Fatalf("unexpected implicit config load: %v", err)
-			}
-			if err := flags.Parse([]string{"-c", "config.yaml"}); err != nil {
-				t.Fatal(err)
-			}
-			if err := loadInto(flags, &cfg); err == nil {
-				t.Fatal("explicitly selected invalid YAML was ignored")
-			}
-		})
+	unsetEnv(t, "ADDRESS", "SESSION_TTL", "LOG_LEVEL", "GRPC_TIMEOUT", "TLS_CA")
+	t.Run("server", func(t *testing.T) { checkExplicitConfig[Server](t, ServerFlags) })
+	t.Run("client", func(t *testing.T) { checkExplicitConfig[Client](t, ClientFlags) })
+}
+
+func checkExplicitConfig[T configuration](t *testing.T, register func(*pflag.FlagSet)) {
+	t.Helper()
+	flags := pflag.NewFlagSet(t.Name(), pflag.ContinueOnError)
+	register(flags)
+	var cfg T
+	if err := loadInto(flags, &cfg); err != nil {
+		t.Fatalf("unexpected implicit config load: %v", err)
+	}
+	if err := flags.Parse([]string{"-c", "config.yaml"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := loadInto(flags, &cfg); err == nil {
+		t.Fatal("explicitly selected invalid YAML was ignored")
 	}
 }
 
-func TestLoadIntoMultipleDurations(t *testing.T) {
-	unsetEnv(t, "TIMEOUT", "INTERVAL", "LABEL")
-	t.Setenv("RETRY__BACKOFF", "45")
+func TestConfigDurations(t *testing.T) {
+	unsetEnv(t, "ADDRESS", "SESSION_TTL", "LOG_LEVEL", "GRPC_TIMEOUT", "TLS_CA", "DATABASE_URL")
 	path := filepath.Join(t.TempDir(), "config.yaml")
-	if err := os.WriteFile(path, []byte("timeout: 30\ninterval: 250ms\nlabel: '15'\n"), 0600); err != nil {
+	data := "session_ttl: 30\ngrpc_timeout: 250ms\ntls_ca: '15'\n"
+	if err := os.WriteFile(path, []byte(data), 0600); err != nil {
 		t.Fatal(err)
 	}
 	flags := pflag.NewFlagSet("test", pflag.ContinueOnError)
@@ -55,19 +58,17 @@ func TestLoadIntoMultipleDurations(t *testing.T) {
 	if err := flags.Set("config", path); err != nil {
 		t.Fatal(err)
 	}
-	var cfg struct {
-		Timeout  time.Duration `koanf:"timeout"`
-		Interval time.Duration `koanf:"interval"`
-		Label    string        `koanf:"label"`
-		Retry    struct {
-			Backoff time.Duration `koanf:"backoff"`
-		} `koanf:"retry"`
+	var server Server
+	if err := loadInto(flags, &server); err != nil || server.SessionTTL != 30*time.Second {
+		t.Fatalf("server TTL: %v, %v", server.SessionTTL, err)
 	}
-	if err := loadInto(flags, &cfg); err != nil {
-		t.Fatal(err)
+	var client Client
+	if err := loadInto(flags, &client); err != nil || client.GRPCTimeout != 250*time.Millisecond || client.TLSCA != "15" {
+		t.Fatalf("client configuration: %+v, %v", client, err)
 	}
-	if cfg.Timeout != 30*time.Second || cfg.Interval != 250*time.Millisecond || cfg.Retry.Backoff != 45*time.Second || cfg.Label != "15" {
-		t.Fatalf("unexpected configuration: %+v", cfg)
+	t.Setenv("GRPC_TIMEOUT", "45")
+	if err := loadInto(flags, &client); err != nil || client.GRPCTimeout != 45*time.Second {
+		t.Fatalf("timeout from environment: %v, %v", client.GRPCTimeout, err)
 	}
 }
 

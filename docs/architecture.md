@@ -9,7 +9,7 @@ flowchart LR
     S -->|pgx| DB[(PostgreSQL 17)]
 ```
 
-Точки входа находятся в `cmd/client` и `cmd/server`. Команды из `internal/cmd/client` обращаются к `internal/client`, который работает с профилем, системным хранилищем токенов и `internal/crypto`. На сервере запрос проходит через перехватчики `internal/middleware/grpc`, обработчики `internal/handler/grpc`, сервисы `internal/service` и репозиторий `internal/repository`.
+Точки входа находятся в [`cmd/client`](../cmd/client) и [`cmd/server`](../cmd/server).
 
 Клиент проверяет сертификат и имя узла [nginx](../configs/nginx.conf). Между nginx и Go-сервером gRPC работает без TLS. По этому участку передаются пароль учётной записи и токен, поэтому в [Compose](../docker-compose.yml) порт сервера доступен только во внутренней сети.
 

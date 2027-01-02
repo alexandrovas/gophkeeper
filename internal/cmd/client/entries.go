@@ -176,7 +176,7 @@ func removeEntry(ctx context.Context, c command, args []string) error {
 	if err := vault.Delete(ctx, entry); err != nil {
 		return err
 	}
-	return c.print("Deleted %s\n", entry.ID)
+	return c.println("Deleted " + entry.ID.String())
 }
 
 // Не передаём управляющие последовательности из содержимого записи терминалу.
@@ -215,9 +215,9 @@ func (t *terminal) display(entry client.Entry, output string) error {
 	default:
 		return errors.New("unsupported entry type")
 	}
-	return t.print("Title: %s\n%s\nMetadata: %s\n",
+	return t.println(fmt.Sprintf("Title: %s\n%s\nMetadata: %s",
 		printable(entry.Header.Title),
 		printable(fields),
 		printable(entry.Content.Metadata),
-	)
+	))
 }

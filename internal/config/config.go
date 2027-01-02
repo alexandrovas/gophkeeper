@@ -125,8 +125,12 @@ func durationDecodeHook(from, to reflect.Type, data any) (any, error) {
 	}
 }
 
+type configuration interface {
+	Server | Client
+}
+
 // loadInto объединяет настройки в порядке возрастания приоритета: YAML, флаги, окружение.
-func loadInto(flags *pflag.FlagSet, out any) error {
+func loadInto[T configuration](flags *pflag.FlagSet, out *T) error {
 	k := koanf.New(".")
 	if flags.Changed("config") {
 		path, err := flags.GetString("config")
@@ -153,8 +157,9 @@ func loadInto(flags *pflag.FlagSet, out any) error {
 	if err := k.Load(provider, nil); err != nil {
 		return fmt.Errorf("load flags: %w", err)
 	}
+
 	// Окружение загружаем последним. Даже пустая переменная переопределяет
-	// значение флага или YAML, поэтому здесь её не отбрасываем.
+	// значение флага или YAML.
 	if err := k.Load(env.Provider(".", env.Opt{
 		TransformFunc: func(key, value string) (string, any) {
 			// Двойное подчёркивание разделяет уровни вложенности: KEY__SUBKEY → key.subkey.
@@ -164,6 +169,7 @@ func loadInto(flags *pflag.FlagSet, out any) error {
 	}), nil); err != nil {
 		return fmt.Errorf("load environment: %w", err)
 	}
+
 	if err := k.UnmarshalWithConf("", out, koanf.UnmarshalConf{
 		DecoderConfig: &mapstructure.DecoderConfig{
 			DecodeHook: mapstructure.ComposeDecodeHookFunc(durationDecodeHook, mapstructure.TextUnmarshallerHookFunc()),

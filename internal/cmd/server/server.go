@@ -65,7 +65,6 @@ func serve(ctx context.Context, cfg config.Server, out io.Writer) error {
 			Level: cfg.LogLevel,
 		}))
 	srv := grpc.NewServer(
-		// Внешний перехватчик видит и запросы, отклонённые до вызова обработчика.
 		grpc.ChainUnaryInterceptor(
 			middleware.LogRequests(logger),
 			middleware.RequestLimits,

@@ -32,7 +32,7 @@ func (c command) save(ctx context.Context, vault *client.Vault, entry client.Ent
 	if err := vault.Save(ctx, entry); err != nil {
 		return err
 	}
-	return c.print("Saved %s\n", entry.ID)
+	return c.println("Saved " + entry.ID.String())
 }
 
 func (t *terminal) field(label, previous string, mode inputMode) (string, error) {

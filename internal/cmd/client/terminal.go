@@ -27,8 +27,8 @@ func newTerminal(in io.Reader, out, prompts io.Writer) *terminal {
 	return t
 }
 
-func (t *terminal) print(format string, args ...any) error {
-	_, err := fmt.Fprintf(t.out, format, args...)
+func (t *terminal) println(message string) error {
+	_, err := fmt.Fprintln(t.out, message)
 	return err
 }
 
