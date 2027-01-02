@@ -20,7 +20,7 @@ import (
 // New открывает канал с проверкой имени сервера. Соединение устанавливается при
 // первом вызове. После выполнения команды вызывающий код должен закрыть канал.
 func New(cfg config.Client) (*grpc.ClientConn, error) {
-	tlsConfig := &tls.Config{MinVersion: tls.VersionTLS13}
+	tlsConfig := &tls.Config{}
 	if cfg.TLSCA != "" {
 		data, err := os.ReadFile(cfg.TLSCA)
 		if err != nil {

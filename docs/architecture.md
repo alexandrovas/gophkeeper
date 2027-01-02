@@ -4,14 +4,14 @@
 
 ```mermaid
 flowchart LR
-    CLI[CLI] -->|gRPC / TLS 1.3| N[nginx :8443]
+    CLI[CLI] -->|gRPC / TLS 1.2, 1.3| N[nginx :8443]
     N -->|gRPC / HTTP2| S[Go-сервер :8080]
     S -->|pgx| DB[(PostgreSQL 17)]
 ```
 
 Точки входа находятся в [`cmd/client`](../cmd/client) и [`cmd/server`](../cmd/server).
 
-Клиент проверяет сертификат и имя узла [nginx](../configs/nginx.conf). Между nginx и Go-сервером gRPC работает без TLS. По этому участку передаются пароль учётной записи и токен, поэтому в [Compose](../docker-compose.yml) порт сервера доступен только во внутренней сети.
+Клиент использует стандартные настройки TLS в Go и gRPC, проверяет сертификат и имя узла [nginx](../configs/nginx.conf). nginx принимает TLS 1.2 и 1.3. Между nginx и Go-сервером gRPC работает без TLS. По этому участку передаются пароль учётной записи и токен, поэтому в [Compose](../docker-compose.yml) порт сервера доступен только во внутренней сети.
 
 ## Учётная запись и сессии
 

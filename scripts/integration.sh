@@ -19,6 +19,10 @@ address=$(docker compose port postgres 5432)
 export TEST_DATABASE_URL="postgres://gophkeeper:$POSTGRES_PASSWORD@$address/gophkeeper?sslmode=disable"
 TEST_ADDRESS=$(docker compose port nginx 8443)
 export TEST_ADDRESS
+for protocol in -tls1_2 -tls1_3; do
+    openssl s_client "$protocol" -connect "$TEST_ADDRESS" -alpn h2 -CAfile "$TEST_CERT" \
+        -verify_ip 127.0.0.1 -verify_return_error -brief </dev/null >/dev/null
+done
 if [ "${TEST_SYSTEM_KEYRING:-}" = 1 ]; then
     export TEST_CLIENT="$tmp/gophkeeper"
     go build -o "$TEST_CLIENT" ./cmd/client

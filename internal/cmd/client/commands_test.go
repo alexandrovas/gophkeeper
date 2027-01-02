@@ -3,6 +3,7 @@ package client
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/pem"
 	"net/http/httptest"
 	"os"
@@ -113,6 +114,8 @@ func TestCommands(t *testing.T) {
 	pb.RegisterVaultServiceServer(srv, api)
 	server := httptest.NewUnstartedServer(srv)
 	server.EnableHTTP2 = true
+	// Без ограничения сверху клиент и тестовый сервер выбрали бы TLS 1.3.
+	server.TLS = &tls.Config{MaxVersion: tls.VersionTLS12}
 	server.StartTLS()
 	defer server.Close()
 	dir := t.TempDir()

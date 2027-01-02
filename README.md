@@ -76,7 +76,7 @@ export TLS_CA=certs/server.crt
 
 Примеры YAML: [клиент](configs/client.example.yaml) и [сервер](configs/server.example.yaml). Команда `./bin/gophkeeper config` показывает итоговые настройки клиента без подключения к серверу.
 
-В Compose порты nginx и PostgreSQL задаются через `NGINX_PORT` и `POSTGRES_PORT`, каталог сертификатов — через `CERTS_DIR`. При изменении порта nginx обновите адрес клиента. TLS завершается на nginx, поэтому внутренний порт Go-сервера должен оставаться в доверенной сети.
+В Compose порты nginx и PostgreSQL задаются через `NGINX_PORT` и `POSTGRES_PORT`, каталог сертификатов — через `CERTS_DIR`. При изменении порта nginx обновите адрес клиента. nginx принимает TLS 1.2 и 1.3. TLS завершается на nginx, поэтому внутренний порт Go-сервера должен оставаться в доверенной сети.
 
 ## Проверка проекта
 
