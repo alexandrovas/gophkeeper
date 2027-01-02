@@ -37,6 +37,8 @@ func NewRoot(name, description string) *cobra.Command {
 	return root
 }
 
+var _ error = runtimeError{}
+
 type runtimeError struct{ error }
 
 func (e runtimeError) Unwrap() error { return e.error }

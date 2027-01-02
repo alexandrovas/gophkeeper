@@ -17,6 +17,8 @@ import (
 	"github.com/alexandrovas/gophkeeper/internal/config"
 )
 
+var _ client.TokenStorage = (*keyring.Storage)(nil)
+
 // Run принимает аргументы без имени программы и возвращает код завершения клиента.
 func Run(args []string, stdout, stderr io.Writer) int {
 	return RunWithInput(args, os.Stdin, stdout, stderr)

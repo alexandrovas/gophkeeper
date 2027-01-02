@@ -21,6 +21,8 @@ type VaultService interface {
 	Delete(ctx context.Context, owner, id uuid.UUID, version int64) error
 }
 
+var _ pb.VaultServiceServer = (*Vault)(nil)
+
 // Vault обрабатывает запросы к VaultService версии v1.
 type Vault struct {
 	pb.UnimplementedVaultServiceServer

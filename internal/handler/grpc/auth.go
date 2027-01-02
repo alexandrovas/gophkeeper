@@ -20,6 +20,8 @@ type AuthService interface {
 	Logout(context.Context, models.Session) error
 }
 
+var _ pb.AuthServiceServer = (*Auth)(nil)
+
 // Auth обрабатывает запросы к AuthService версии v1.
 type Auth struct {
 	pb.UnimplementedAuthServiceServer

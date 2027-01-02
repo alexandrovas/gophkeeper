@@ -28,6 +28,13 @@ import (
 	"github.com/alexandrovas/gophkeeper/internal/service"
 )
 
+var (
+	_ service.AuthStore    = (*repository.Postgres)(nil)
+	_ service.EntryStore   = (*repository.Postgres)(nil)
+	_ handler.AuthService  = (*service.Auth)(nil)
+	_ handler.VaultService = (*service.Vault)(nil)
+)
+
 // Run принимает аргументы без имени программы и возвращает код завершения сервера.
 func Run(args []string, stdout, stderr io.Writer) int {
 	root := helper.NewRoot("gophkeeper-server", "GophKeeper gRPC server")
